@@ -38,6 +38,14 @@ export function ProgressScreen() {
   // Recall accuracy by direction.
   const acc = accuracyByDirection(attempts ?? []);
 
+  // Quran Apply recognitions (ayah-context attempts).
+  const quranApplyReviewed = (attempts ?? []).filter(
+    (a) => a.direction === 'ayah_context',
+  ).length;
+
+  // Upcoming review workload (cards becoming due over the next 7 days).
+  const forecast = dueForecast(data.cards, new Date());
+
   // Mistake types.
   const mistakeCounts = countMistakes(attempts ?? []);
 
@@ -158,6 +166,28 @@ export function ProgressScreen() {
         </Card>
       </div>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <SectionTitle className="mb-3">Quran Apply</SectionTitle>
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <Stat label="Examples reviewed" value={quranApplyReviewed} />
+            <Stat
+              label="Verified examples"
+              value={data.verifiedExamples.length}
+            />
+          </div>
+          <p className="mt-3 text-xs text-forest-500">
+            Recognitions of studied words inside human-verified Qur’anic
+            examples.
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <SectionTitle className="mb-3">Review workload — next 7 days</SectionTitle>
+          <WorkloadForecast forecast={forecast} />
+        </Card>
+      </div>
+
       <Card className="p-5">
         <SectionTitle className="mb-3">Recent sessions</SectionTitle>
         <SessionHistory sessions={sessions ?? []} />
@@ -216,6 +246,70 @@ function SessionHistory({
         </li>
       ))}
     </ul>
+  );
+}
+
+type ForecastBucket = { key: string; label: string; count: number; overdue?: boolean };
+
+function dueForecast(
+  cards: { dueAt: string }[],
+  now: Date,
+): ForecastBucket[] {
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const dayMs = 86_400_000;
+  const buckets: ForecastBucket[] = [
+    { key: 'overdue', label: 'Overdue', count: 0, overdue: true },
+  ];
+  for (let d = 0; d < 7; d++) {
+    const date = new Date(startOfToday.getTime() + d * dayMs);
+    buckets.push({
+      key: `d${d}`,
+      label:
+        d === 0
+          ? 'Today'
+          : date.toLocaleDateString(undefined, { weekday: 'short' }),
+      count: 0,
+    });
+  }
+  for (const c of cards) {
+    const due = new Date(c.dueAt).getTime();
+    if (due < startOfToday.getTime()) {
+      buckets[0].count++;
+      continue;
+    }
+    const dayIndex = Math.floor((due - startOfToday.getTime()) / dayMs);
+    if (dayIndex >= 0 && dayIndex < 7) buckets[dayIndex + 1].count++;
+  }
+  return buckets;
+}
+
+function WorkloadForecast({ forecast }: { forecast: ForecastBucket[] }) {
+  const max = Math.max(1, ...forecast.map((b) => b.count));
+  const total = forecast.reduce((n, b) => n + b.count, 0);
+  if (total === 0)
+    return (
+      <p className="text-sm text-forest-500">
+        No cards scheduled yet — start reviewing to build a forecast.
+      </p>
+    );
+  return (
+    <div className="space-y-1.5">
+      {forecast.map((b) => (
+        <div key={b.key} className="flex items-center gap-2 text-xs">
+          <span className="w-14 shrink-0 text-forest-500">{b.label}</span>
+          <div className="h-3 flex-1 overflow-hidden rounded-full bg-parchment-100">
+            <div
+              className={`h-full rounded-full ${b.overdue ? 'bg-rose-400' : 'bg-forest-400'}`}
+              style={{ width: `${(b.count / max) * 100}%` }}
+            />
+          </div>
+          <span className="w-6 shrink-0 text-right tabular-nums text-forest-600">
+            {b.count}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 

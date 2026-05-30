@@ -20,6 +20,7 @@ export type LessonView = {
   itemCount: number;
   mastery: number | null;
   dueCount: number;
+  estimatedSessions?: number;
   unlock: LessonUnlockState;
 };
 
@@ -115,6 +116,7 @@ export function useStudyData(): StudyData {
       itemCount: items.length,
       mastery,
       dueCount: dueByLesson.get(l.id) ?? 0,
+      estimatedSessions: l.estimatedSessions,
       unlock: 'preview' as LessonUnlockState,
     };
   });

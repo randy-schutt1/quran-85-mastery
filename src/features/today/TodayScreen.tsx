@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRight, CalendarDays, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, Sparkles, TriangleAlert } from 'lucide-react';
 import { L } from '@/i18n/L';
 import { useT } from '@/i18n/labels';
+import { db } from '@/db/database';
 import { useStudyData } from '@/state/useStudyData';
 import { useSettingsStore } from '@/state/settings-store';
 import { Card, SectionTitle, Stat, Badge, EmptyState } from '@/components/ui/primitives';
@@ -179,7 +180,7 @@ export function TodayScreen() {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5">
           <SectionTitle className="mb-3">
             <L k="today.weakWords" />
@@ -217,6 +218,11 @@ export function TodayScreen() {
         </Card>
 
         <Card className="p-5">
+          <SectionTitle className="mb-3">Quran Apply</SectionTitle>
+          <QuranApplyActivity />
+        </Card>
+
+        <Card className="p-5">
           <SectionTitle className="mb-3">Consistency</SectionTitle>
           <ConsistencySummary />
         </Card>
@@ -245,6 +251,61 @@ function PlanRow({ children }: { children: React.ReactNode }) {
       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-400" />
       <span>{children}</span>
     </li>
+  );
+}
+
+function QuranApplyActivity() {
+  const attempts = useLiveQuery(
+    () =>
+      db.reviewAttempts.where('direction').equals('ayah_context').toArray(),
+    [],
+  );
+  if (!attempts) return null;
+  const since = Date.now() - 7 * 86_400_000;
+  const recent = attempts.filter((a) => new Date(a.reviewedAt).getTime() > since);
+  const lastSeen = [...attempts].sort((a, b) =>
+    b.reviewedAt.localeCompare(a.reviewedAt),
+  )[0];
+
+  if (attempts.length === 0) {
+    return (
+      <div className="flex h-full flex-col">
+        <p className="text-sm text-forest-500">
+          No recognitions yet. Recognize studied words inside verified examples.
+        </p>
+        <Link
+          to="/quran-apply"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest-700 hover:underline"
+        >
+          <BookOpen size={14} /> <L k="nav.quranApply" presentation="en-primary" /> →
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="grid grid-cols-2 gap-3 text-center">
+        <Stat label="Recognized / 7d" value={recent.length} />
+        <Stat label="Recognized total" value={attempts.length} />
+      </div>
+      {lastSeen && (
+        <p className="mt-3 text-xs text-forest-500">
+          Last recognition{' '}
+          {new Date(lastSeen.reviewedAt).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+          })}
+          .
+        </p>
+      )}
+      <Link
+        to="/quran-apply"
+        className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-forest-700 hover:underline"
+      >
+        <BookOpen size={14} /> <L k="nav.quranApply" presentation="en-primary" /> →
+      </Link>
+    </div>
   );
 }
 
