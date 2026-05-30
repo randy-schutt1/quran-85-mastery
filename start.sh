@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PORT="${PORT:-5190}"
+# Default port matches this project's Forge Portal PROJECTS entry (launcher.js).
+PORT="${PORT:-3022}"
 
 if [ ! -d node_modules ]; then
   echo "Installing dependencies…"
