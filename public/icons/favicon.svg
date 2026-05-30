@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Quran 85 Mastery">
+  <rect width="512" height="512" rx="96" fill="#0f3d3e"/>
+  <g fill="none" stroke="#d8b769" stroke-width="14">
+    <path d="M256 96c-66 0-120 50-120 120 0 66 54 120 120 120" stroke-linecap="round"/>
+    <path d="M376 188a96 96 0 1 0 0 136" stroke-linecap="round"/>
+  </g>
+  <g fill="#d8b769">
+    <circle cx="256" cy="402" r="10"/>
+    <circle cx="296" cy="402" r="10"/>
+    <circle cx="216" cy="402" r="10"/>
+  </g>
+  <text x="256" y="284" text-anchor="middle" font-family="Georgia, serif" font-size="120" font-weight="700" fill="#f7f3e9">٨٥</text>
+</svg>
