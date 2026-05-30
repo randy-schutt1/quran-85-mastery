@@ -44,8 +44,8 @@ All three must pass. Keep the app runnable after every commit.
 
 ## Workspace wiring (completion gate — see ~/projects/apps/CLAUDE.md)
 
-- [ ] Git remote at `github.com/abdarrazzaq981/quran-85-mastery`
-- [ ] Entry in `forge/portfolio/forge-portal/launcher.js` PROJECTS
-      (`folder: 'apps/quran-85-mastery'`, free port)
-- [ ] Card in `forge/portfolio/forge-portal/src/data/forges.js`
+- [x] Git remote at `github.com/abdarrazzaq981/quran-85-mastery`
+- [x] Entry in `forge/portfolio/forge-portal/launcher.js` PROJECTS
+      (`folder: 'apps/quran-85-mastery'`, port 3022)
+- [x] Card in `forge/portfolio/forge-portal/src/data/forges.js`
 - [x] `./start.sh` works locally
