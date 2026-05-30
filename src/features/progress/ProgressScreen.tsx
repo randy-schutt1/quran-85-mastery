@@ -1,0 +1,262 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { L } from '@/i18n/L';
+import { db } from '@/db/database';
+import { useStudyData } from '@/state/useStudyData';
+import { useSettingsStore } from '@/state/settings-store';
+import { ROADMAP_PARTS } from '@/data/curriculum-roadmap';
+import { Card, SectionTitle, Stat, Badge, ProgressBar, EmptyState } from '@/components/ui/primitives';
+import { ArabicText } from '@/components/arabic/ArabicText';
+import { wordStatus, vocabularyMastery, toPercent } from '@/services/mastery';
+import type { ReviewDirection } from '@/domain/types';
+
+export function ProgressScreen() {
+  const data = useStudyData();
+  const settings = useSettingsStore((s) => s.settings);
+  const attempts = useLiveQuery(() => db.reviewAttempts.toArray(), []);
+  const sessions = useLiveQuery(() => db.studySessions.toArray(), []);
+
+  if (data.ready && data.vocab.length === 0) {
+    return (
+      <EmptyState title="No progress yet">
+        Import a content pack and study a few words. Honest analytics will appear
+        here — seen vs reviewing vs stable, recall accuracy, and weak words.
+      </EmptyState>
+    );
+  }
+
+  // Word status buckets.
+  let seen = 0;
+  let reviewing = 0;
+  let stable = 0;
+  for (const v of data.vocab) {
+    const status = wordStatus(data.introducedItemIds.has(v.id), data.cardsFor(v.id));
+    if (status === 'stable') stable++;
+    else if (status === 'reviewing') reviewing++;
+    else if (status === 'seen') seen++;
+  }
+
+  // Recall accuracy by direction.
+  const acc = accuracyByDirection(attempts ?? []);
+
+  // Mistake types.
+  const mistakeCounts = countMistakes(attempts ?? []);
+
+  // Weakest words.
+  const weakest = data.vocab
+    .filter((v) => data.introducedItemIds.has(v.id))
+    .map((v) => ({ v, m: vocabularyMastery(data.cardsFor(v.id)) }))
+    .sort((a, b) => a.m - b.m)
+    .slice(0, 8);
+
+  const lessonsComplete = data.lessonViews.filter(
+    (l) => (l.mastery ?? 0) >= 0.7,
+  ).length;
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-forest-800">
+          <L k="nav.progress" presentation="bilingual" />
+        </h1>
+        <p className="mt-1 text-sm text-forest-500">
+          Honest signal, not vanity. “Stable” means both directions are durable.
+        </p>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Stat label="Lessons ≥70%" value={lessonsComplete} />
+        <Stat label="Words imported" value={data.vocab.length} />
+        <Stat label="Introduced" value={data.introducedItemIds.size} />
+        <Stat label={<L k="progress.seen" presentation="en-primary" />} value={seen} />
+        <Stat label={<L k="progress.reviewing" presentation="en-primary" />} value={reviewing} />
+        <Stat label={<L k="progress.stable" presentation="en-primary" />} value={stable} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <SectionTitle className="mb-3">
+            <L k="progress.accuracy" />
+          </SectionTitle>
+          <div className="space-y-3">
+            <AccuracyRow label="Arabic → English" value={acc.arabic_to_english} />
+            <AccuracyRow label="English → Arabic" value={acc.english_to_arabic} />
+            <AccuracyRow label="Quranic context" value={acc.ayah_context} />
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <SectionTitle className="mb-3">Mastery by stage</SectionTitle>
+          <div className="space-y-3">
+            {ROADMAP_PARTS.map((part) => {
+              const lessons = data.lessonViews.filter((l) => l.partId === part.id);
+              const withItems = lessons.filter((l) => l.itemCount > 0);
+              const avg =
+                withItems.length === 0
+                  ? null
+                  : withItems.reduce((s, l) => s + (l.mastery ?? 0), 0) /
+                    withItems.length;
+              return (
+                <div key={part.id}>
+                  <div className="mb-1 flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2 text-forest-700">
+                      {part.title}
+                      <ArabicText size="base" className="text-forest-400">
+                        {part.titleAr}
+                      </ArabicText>
+                    </span>
+                    <span className="text-forest-500">
+                      {avg === null ? '—' : `${toPercent(avg)}%`}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={avg ?? 0}
+                    tone={part.accent === 'blue' ? 'blue' : part.accent === 'turquoise' ? 'turquoise' : 'amber'}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <SectionTitle className="mb-3">Weakest words</SectionTitle>
+          {weakest.length === 0 ? (
+            <p className="text-sm text-forest-500">Nothing reviewed yet.</p>
+          ) : (
+            <ul className="divide-y divide-parchment-200">
+              {weakest.map(({ v, m }) => (
+                <li key={v.id} className="flex items-center justify-between py-2">
+                  <ArabicText size="base" className="text-forest-900">
+                    {v.arabic}
+                  </ArabicText>
+                  <span className="flex items-center gap-2 text-xs text-forest-500">
+                    {v.englishMeanings[0]}
+                    <Badge tone="rose">{toPercent(m)}%</Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <SectionTitle className="mb-3">Common mistakes</SectionTitle>
+          {mistakeCounts.length === 0 ? (
+            <p className="text-sm text-forest-500">No logged mistakes yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {mistakeCounts.map(([type, count]) => (
+                <li key={type} className="flex items-center justify-between text-sm">
+                  <span className="text-forest-700">{labelMistake(type)}</span>
+                  <Badge tone="amber">{count}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <SectionTitle className="mb-3">Recent sessions</SectionTitle>
+        <SessionHistory sessions={sessions ?? []} />
+      </Card>
+
+      <p className="text-center text-xs text-parchment-400">
+        Last backup:{' '}
+        {settings.lastBackupAt
+          ? new Date(settings.lastBackupAt).toLocaleString()
+          : 'never — export one from Settings → Data'}
+      </p>
+    </div>
+  );
+}
+
+function AccuracyRow({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div>
+      <div className="mb-1 flex justify-between text-sm">
+        <span className="text-forest-700">{label}</span>
+        <span className="text-forest-500">
+          {value === null ? '—' : `${Math.round(value * 100)}%`}
+        </span>
+      </div>
+      <ProgressBar value={value ?? 0} />
+    </div>
+  );
+}
+
+function SessionHistory({
+  sessions,
+}: {
+  sessions: { id: string; startedAt: string; reviewsCompleted: number; newWordsIntroduced: number }[];
+}) {
+  const recent = [...sessions]
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .slice(0, 8);
+  if (recent.length === 0)
+    return <p className="text-sm text-forest-500">No sessions yet.</p>;
+  return (
+    <ul className="divide-y divide-parchment-200 text-sm">
+      {recent.map((s) => (
+        <li key={s.id} className="flex items-center justify-between py-2">
+          <span className="text-forest-600">
+            {new Date(s.startedAt).toLocaleString(undefined, {
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })}
+          </span>
+          <span className="flex gap-3 text-xs text-forest-500">
+            <span>{s.reviewsCompleted} reviews</span>
+            <span>{s.newWordsIntroduced} new</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function accuracyByDirection(
+  attempts: { direction: ReviewDirection; wasCorrect: boolean }[],
+): Record<ReviewDirection, number | null> {
+  const tally: Record<ReviewDirection, { ok: number; total: number }> = {
+    arabic_to_english: { ok: 0, total: 0 },
+    english_to_arabic: { ok: 0, total: 0 },
+    ayah_context: { ok: 0, total: 0 },
+  };
+  for (const a of attempts) {
+    tally[a.direction].total++;
+    if (a.wasCorrect) tally[a.direction].ok++;
+  }
+  const ratio = (t: { ok: number; total: number }) =>
+    t.total === 0 ? null : t.ok / t.total;
+  return {
+    arabic_to_english: ratio(tally.arabic_to_english),
+    english_to_arabic: ratio(tally.english_to_arabic),
+    ayah_context: ratio(tally.ayah_context),
+  };
+}
+
+function countMistakes(
+  attempts: { mistakeType?: string }[],
+): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const a of attempts) {
+    if (a.mistakeType) counts.set(a.mistakeType, (counts.get(a.mistakeType) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function labelMistake(type: string): string {
+  const map: Record<string, string> = {
+    forgot: 'Forgot',
+    confused_similar_word: 'Confused similar word',
+    partial_meaning: 'Partial meaning',
+    spelling: 'Spelling',
+    other: 'Other',
+  };
+  return map[type] ?? type;
+}
