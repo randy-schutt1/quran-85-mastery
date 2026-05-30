@@ -1,0 +1,1 @@
+{"root":["./vite.config.ts","./scripts/validate-content-pack.ts","./scripts/validate-progress-export.ts"],"version":"5.9.3"}
