@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FileText, Trash2, ExternalLink, Upload, HardDrive } from 'lucide-react';
 import { L } from '@/i18n/L';
+import { useT } from '@/i18n/labels';
 import {
   addLibraryFile,
   listLibraryFiles,
@@ -13,6 +14,7 @@ import {
 import { Card, EmptyState, Badge } from '@/components/ui/primitives';
 
 export function LibraryScreen() {
+  const t = useT();
   const files = useLiveQuery(() => listLibraryFiles(), []);
   const storage = useLiveQuery(() => estimateStorage(), []);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -28,10 +30,10 @@ export function LibraryScreen() {
       } catch (err) {
         setError(
           err instanceof StorageQuotaError
-            ? 'Not enough local storage for that PDF. Delete old files or use a smaller one.'
+            ? t('library.error.quota')
             : err instanceof Error
               ? err.message
-              : 'Could not add that file.',
+              : t('library.error.add'),
         );
       }
     }
@@ -60,8 +62,7 @@ export function LibraryScreen() {
           <L k="nav.library" presentation="bilingual" />
         </h1>
         <p className="mt-1 text-sm text-forest-500">
-          Keep reference PDFs (like your workbook) on this device. They are
-          stored privately in this browser and never uploaded or exported.
+          <L k="library.desc" />
         </p>
       </header>
 
@@ -93,12 +94,12 @@ export function LibraryScreen() {
       >
         <Upload className="mx-auto mb-3 text-forest-400" size={26} />
         <p className="text-sm text-forest-600">
-          Drag a PDF here, or{' '}
+          <L k="library.upload.desc" />{' '}
           <button
             className="font-medium text-forest-700 underline"
             onClick={() => inputRef.current?.click()}
           >
-            choose a file
+            <L k="library.upload.action" />
           </button>
         </p>
       </div>
@@ -112,14 +113,14 @@ export function LibraryScreen() {
       {storage && storage.quota > 0 && (
         <div className="flex items-center gap-2 text-xs text-forest-500">
           <HardDrive size={14} />
-          {(storage.usage / 1_048_576).toFixed(1)} MB used of{' '}
-          {(storage.quota / 1_048_576).toFixed(0)} MB available locally
+          {(storage.usage / 1_048_576).toFixed(1)} MB <L k="library.storage" />{' '}
+          {(storage.quota / 1_048_576).toFixed(0)} MB <L k="library.storage.available" />
         </div>
       )}
 
       {files && files.length === 0 ? (
-        <EmptyState icon={<FileText size={26} />} title="No PDFs yet">
-          Add your private workbook or reference PDFs. They stay on this device.
+        <EmptyState icon={<FileText size={26} />} title={<L k="library.empty.title" />}>
+          <L k="library.empty.desc" />
         </EmptyState>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -137,7 +138,7 @@ export function LibraryScreen() {
                   </Badge>
                 </div>
                 <div className="text-[0.7rem] text-parchment-400">
-                  Added {new Date(f.addedAt).toLocaleDateString()}
+                  <L k="library.added" /> {new Date(f.addedAt).toLocaleDateString()}
                 </div>
               </div>
               <div className="flex shrink-0 gap-1">

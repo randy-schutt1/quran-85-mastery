@@ -135,7 +135,7 @@ export function QuranApplyScreen() {
           className="btn-outline"
           onClick={() => setIndex((i) => (i + 1) % examples.length)}
         >
-          Next example <ChevronRight size={16} />
+          <L k="apply.nextExample" /> <ChevronRight size={16} />
         </button>
       </div>
     </div>
@@ -217,21 +217,26 @@ function ExampleView({
         />
       </div>
 
-      {showTranslation && example.englishTranslation && (
-        <div className="mt-4 rounded-xl bg-parchment-100 p-4 text-center">
-          <p className="text-forest-700">{example.englishTranslation}</p>
-          {example.translationSource && (
-            <p className="mt-1 text-xs text-parchment-400">
-              {example.translationSource}
-            </p>
-          )}
-        </div>
-      )}
+      {showTranslation &&
+        (example.englishTranslation ? (
+          <div className="mt-4 rounded-xl bg-parchment-100 p-4 text-center">
+            <p className="text-forest-700">{example.englishTranslation}</p>
+            {example.translationSource && (
+              <p className="mt-1 text-xs text-parchment-400">
+                {example.translationSource}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-4 rounded-xl bg-parchment-100 p-3 text-center text-xs text-parchment-400">
+            <L k="apply.noTranslation" />
+          </p>
+        ))}
 
       {targets && targets.length > 0 && (
         <div className="mt-4">
           <div className="mb-2 text-xs font-medium uppercase tracking-wide text-forest-500">
-            Studied words here
+            <L k="apply.studiedWords" />
           </div>
           <ul className="flex flex-wrap gap-2">
             {targets.map((t) => (
@@ -249,7 +254,7 @@ function ExampleView({
                   to={`/learn/${t.lessonId}`}
                   className="text-xs font-medium text-forest-600 hover:underline"
                 >
-                  card →
+                  <L k="apply.cardLink" />
                 </Link>
               </li>
             ))}

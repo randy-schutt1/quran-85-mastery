@@ -93,9 +93,9 @@ export function TodayScreen() {
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <TriangleAlert size={16} />
           <span>
-            It’s been a while since your last backup.{' '}
+            <L k="today.backup.stale" />{' '}
             <Link to="/settings" className="font-medium underline">
-              Export now
+              <L k="today.backup.action" />
             </Link>
             .
           </span>
@@ -138,13 +138,13 @@ export function TodayScreen() {
         {activeLesson ? (
           <ul className="space-y-2 text-sm text-forest-700">
             <PlanRow>
-              Review <strong>{plan?.dueCount ?? 0}</strong> due words
+              <L k="today.plan.review" />: <strong>{plan?.dueCount ?? 0}</strong>
               {(plan?.overdueCount ?? 0) > 0 && (
-                <span className="text-rose-600"> ({plan?.overdueCount} overdue)</span>
+                <span className="text-rose-600"> ({plan?.overdueCount} <L k="today.plan.overdue" />)</span>
               )}
             </PlanRow>
             <PlanRow>
-              Learn <strong>{plan?.newWordIds.length ?? 0}</strong> new words from{' '}
+              <L k="today.plan.learn" /> <strong>{plan?.newWordIds.length ?? 0}</strong>{' '}
               <span className="inline-flex items-center gap-1">
                 {activeLesson.title}
                 {activeLesson.titleAr && (
@@ -154,17 +154,16 @@ export function TodayScreen() {
                 )}
               </span>
             </PlanRow>
-            <PlanRow>Practise Arabic → English and English → Arabic</PlanRow>
+            <PlanRow><L k="today.plan.practice" /></PlanRow>
             {(plan?.suggestedAyahIds.length ?? 0) > 0 && (
               <PlanRow>
-                Read <strong>{plan?.suggestedAyahIds.length}</strong> verified
-                examples in Quran Apply
+                <L k="today.plan.read" />: <strong>{plan?.suggestedAyahIds.length}</strong>
               </PlanRow>
             )}
           </ul>
         ) : (
           <p className="text-sm text-forest-500">
-            Choose a lesson on the roadmap to begin.
+            <L k="today.plan.chooseLesson" />
           </p>
         )}
 
@@ -206,7 +205,7 @@ export function TodayScreen() {
             </ul>
           ) : (
             <p className="text-sm text-forest-500">
-              No weak words yet — keep reviewing.
+              <L k="today.weakWords.empty" />
             </p>
           )}
           <Link
@@ -271,7 +270,7 @@ function QuranApplyActivity() {
     return (
       <div className="flex h-full flex-col">
         <p className="text-sm text-forest-500">
-          No recognitions yet. Recognize studied words inside verified examples.
+          <L k="today.quranApply.empty" />
         </p>
         <Link
           to="/quran-apply"
@@ -286,12 +285,12 @@ function QuranApplyActivity() {
   return (
     <div className="flex h-full flex-col">
       <div className="grid grid-cols-2 gap-3 text-center">
-        <Stat label="Recognized / 7d" value={recent.length} />
-        <Stat label="Recognized total" value={attempts.length} />
+        <Stat label={<L k="today.stats.recognized7d" />} value={recent.length} />
+        <Stat label={<L k="today.stats.recognizedTotal" />} value={attempts.length} />
       </div>
       {lastSeen && (
         <p className="mt-3 text-xs text-forest-500">
-          Last recognition{' '}
+          <L k="today.quranApply.lastSeen" />{' '}
           {new Date(lastSeen.reviewedAt).toLocaleDateString(undefined, {
             month: 'short',
             day: 'numeric',
@@ -320,9 +319,9 @@ function ConsistencySummary() {
   const words = last7.reduce((n, s) => n + s.newWordsIntroduced, 0);
   return (
     <div className="grid grid-cols-3 gap-3 text-center">
-      <Stat label="Sessions / 7d" value={last7.length} />
-      <Stat label="Reviews / 7d" value={reviews} />
-      <Stat label="New words / 7d" value={words} />
+      <Stat label={<L k="today.stats.sessions7d" />} value={last7.length} />
+      <Stat label={<L k="today.stats.reviews7d" />} value={reviews} />
+      <Stat label={<L k="today.stats.words7d" />} value={words} />
     </div>
   );
 }

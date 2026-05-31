@@ -67,14 +67,14 @@ export function ProgressScreen() {
           <L k="nav.progress" presentation="bilingual" />
         </h1>
         <p className="mt-1 text-sm text-forest-500">
-          Honest signal, not vanity. “Stable” means both directions are durable.
+          <L k="progress.desc" />
         </p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Lessons ≥70%" value={lessonsComplete} />
-        <Stat label="Words imported" value={data.vocab.length} />
-        <Stat label="Introduced" value={data.introducedItemIds.size} />
+        <Stat label={<L k="progress.stats.lessons" />} value={lessonsComplete} />
+        <Stat label={<L k="progress.stats.wordsImported" />} value={data.vocab.length} />
+        <Stat label={<L k="progress.stats.introduced" />} value={data.introducedItemIds.size} />
         <Stat label={<L k="progress.seen" presentation="en-primary" />} value={seen} />
         <Stat label={<L k="progress.reviewing" presentation="en-primary" />} value={reviewing} />
         <Stat label={<L k="progress.stable" presentation="en-primary" />} value={stable} />
@@ -93,7 +93,7 @@ export function ProgressScreen() {
         </Card>
 
         <Card className="p-5">
-          <SectionTitle className="mb-3">Mastery by stage</SectionTitle>
+          <SectionTitle className="mb-3"><L k="progress.masteryByStage" /></SectionTitle>
           <div className="space-y-3">
             {ROADMAP_PARTS.map((part) => {
               const lessons = data.lessonViews.filter((l) => l.partId === part.id);
@@ -129,9 +129,9 @@ export function ProgressScreen() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <SectionTitle className="mb-3">Weakest words</SectionTitle>
+          <SectionTitle className="mb-3"><L k="progress.weakestWords" /></SectionTitle>
           {weakest.length === 0 ? (
-            <p className="text-sm text-forest-500">Nothing reviewed yet.</p>
+            <p className="text-sm text-forest-500"><L k="progress.weakestWords.empty" /></p>
           ) : (
             <ul className="divide-y divide-parchment-200">
               {weakest.map(({ v, m }) => (
@@ -150,9 +150,9 @@ export function ProgressScreen() {
         </Card>
 
         <Card className="p-5">
-          <SectionTitle className="mb-3">Common mistakes</SectionTitle>
+          <SectionTitle className="mb-3"><L k="progress.commonMistakes" /></SectionTitle>
           {mistakeCounts.length === 0 ? (
-            <p className="text-sm text-forest-500">No logged mistakes yet.</p>
+            <p className="text-sm text-forest-500"><L k="progress.commonMistakes.empty" /></p>
           ) : (
             <ul className="space-y-2">
               {mistakeCounts.map(([type, count]) => (
@@ -168,36 +168,35 @@ export function ProgressScreen() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <SectionTitle className="mb-3">Quran Apply</SectionTitle>
+          <SectionTitle className="mb-3"><L k="apply.title" /></SectionTitle>
           <div className="grid grid-cols-2 gap-3 text-center">
-            <Stat label="Examples reviewed" value={quranApplyReviewed} />
+            <Stat label={<L k="progress.quranApply.reviewed" />} value={quranApplyReviewed} />
             <Stat
-              label="Verified examples"
+              label={<L k="progress.quranApply.verified" />}
               value={data.verifiedExamples.length}
             />
           </div>
           <p className="mt-3 text-xs text-forest-500">
-            Recognitions of studied words inside human-verified Qur’anic
-            examples.
+            <L k="progress.quranApply.desc" />
           </p>
         </Card>
 
         <Card className="p-5">
-          <SectionTitle className="mb-3">Review workload — next 7 days</SectionTitle>
+          <SectionTitle className="mb-3"><L k="progress.workload" /></SectionTitle>
           <WorkloadForecast forecast={forecast} />
         </Card>
       </div>
 
       <Card className="p-5">
-        <SectionTitle className="mb-3">Recent sessions</SectionTitle>
+        <SectionTitle className="mb-3"><L k="progress.recentSessions" /></SectionTitle>
         <SessionHistory sessions={sessions ?? []} />
       </Card>
 
       <p className="text-center text-xs text-parchment-400">
-        Last backup:{' '}
+        <L k="progress.backup.last" />:{' '}
         {settings.lastBackupAt
           ? new Date(settings.lastBackupAt).toLocaleString()
-          : 'never — export one from Settings → Data'}
+          : <L k="progress.backup.never" />}
       </p>
     </div>
   );
@@ -226,7 +225,7 @@ function SessionHistory({
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .slice(0, 8);
   if (recent.length === 0)
-    return <p className="text-sm text-forest-500">No sessions yet.</p>;
+    return <p className="text-sm text-forest-500"><L k="progress.recentSessions.empty" /></p>;
   return (
     <ul className="divide-y divide-parchment-200 text-sm">
       {recent.map((s) => (
@@ -290,7 +289,7 @@ function WorkloadForecast({ forecast }: { forecast: ForecastBucket[] }) {
   if (total === 0)
     return (
       <p className="text-sm text-forest-500">
-        No cards scheduled yet — start reviewing to build a forecast.
+        <L k="progress.workload.empty" />
       </p>
     );
   return (
