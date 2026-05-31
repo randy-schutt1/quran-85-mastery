@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowRight, BookOpen, CalendarDays, Sparkles, TriangleAlert } from 'lucide-react';
@@ -14,6 +14,7 @@ import { buildDailyPlan } from '@/services/recommendations';
 import { vocabularyMastery, toPercent } from '@/services/mastery';
 import { getActivePackMeta } from '@/db/repositories/content-repo';
 import { getAllSessions } from '@/db/repositories/progress-repo';
+import { VocabInspectModal } from '@/components/learning/VocabInspectModal';
 
 const STAGE_LABELS: Record<string, string> = {
   'part-1': 'Approx. 0–50% vocabulary stage',
@@ -26,6 +27,7 @@ export function TodayScreen() {
   const settings = useSettingsStore((s) => s.settings);
   const activePack = useLiveQuery(() => getActivePackMeta(), []);
   const t = useT();
+  const [inspectId, setInspectId] = useState<string | null>(null);
 
   const activeLesson = data.activeLessonId
     ? lessonById(data.activeLessonId)
@@ -189,9 +191,18 @@ export function TodayScreen() {
               {weakPreview.map((w) => (
                 <li
                   key={w.id}
-                  className="flex items-center justify-between py-2"
+                  onClick={() => setInspectId(w.id)}
+                  className="group flex items-center justify-between py-2 px-2 -mx-2 rounded-lg hover:bg-parchment-100/80 transition-colors cursor-pointer text-left"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setInspectId(w.id);
+                    }
+                  }}
                 >
-                  <ArabicText size="base" className="text-forest-900">
+                  <ArabicText size="base" className="text-forest-900 group-hover:text-forest-800">
                     {w.arabic}
                   </ArabicText>
                   <span className="flex items-center gap-2 text-xs text-forest-500">
@@ -226,6 +237,8 @@ export function TodayScreen() {
           <ConsistencySummary />
         </Card>
       </div>
+
+      <VocabInspectModal itemId={inspectId} onClose={() => setInspectId(null)} />
     </div>
   );
 }

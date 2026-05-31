@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { L } from '@/i18n/L';
 import { db } from '@/db/database';
@@ -8,12 +9,14 @@ import { Card, SectionTitle, Stat, Badge, ProgressBar, EmptyState } from '@/comp
 import { ArabicText } from '@/components/arabic/ArabicText';
 import { wordStatus, vocabularyMastery, toPercent } from '@/services/mastery';
 import type { ReviewDirection } from '@/domain/types';
+import { VocabInspectModal } from '@/components/learning/VocabInspectModal';
 
 export function ProgressScreen() {
   const data = useStudyData();
   const settings = useSettingsStore((s) => s.settings);
   const attempts = useLiveQuery(() => db.reviewAttempts.toArray(), []);
   const sessions = useLiveQuery(() => db.studySessions.toArray(), []);
+  const [inspectId, setInspectId] = useState<string | null>(null);
 
   if (data.ready && data.vocab.length === 0) {
     return (
@@ -135,8 +138,20 @@ export function ProgressScreen() {
           ) : (
             <ul className="divide-y divide-parchment-200">
               {weakest.map(({ v, m }) => (
-                <li key={v.id} className="flex items-center justify-between py-2">
-                  <ArabicText size="base" className="text-forest-900">
+                <li
+                  key={v.id}
+                  onClick={() => setInspectId(v.id)}
+                  className="group flex items-center justify-between py-2 px-2 -mx-2 rounded-lg hover:bg-parchment-100/80 transition-colors cursor-pointer text-left"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setInspectId(v.id);
+                    }
+                  }}
+                >
+                  <ArabicText size="base" className="text-forest-900 group-hover:text-forest-800">
                     {v.arabic}
                   </ArabicText>
                   <span className="flex items-center gap-2 text-xs text-forest-500">
@@ -198,6 +213,8 @@ export function ProgressScreen() {
           ? new Date(settings.lastBackupAt).toLocaleString()
           : <L k="progress.backup.never" />}
       </p>
+
+      <VocabInspectModal itemId={inspectId} onClose={() => setInspectId(null)} />
     </div>
   );
 }

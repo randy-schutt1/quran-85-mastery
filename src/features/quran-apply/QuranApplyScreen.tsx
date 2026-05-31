@@ -18,6 +18,7 @@ import { Card, Badge, EmptyState } from '@/components/ui/primitives';
 import { ArabicText, HighlightedAyah } from '@/components/arabic/ArabicText';
 import { NotesPanel } from '@/features/learn/NotesPanel';
 import type { QuranExample, VocabularyItem } from '@/domain/types';
+import { VocabInspectModal } from '@/components/learning/VocabInspectModal';
 
 export function QuranApplyScreen() {
   const examples = useLiveQuery(() => getVerifiedExamples(), []);
@@ -26,6 +27,7 @@ export function QuranApplyScreen() {
   const [showTranslation, setShowTranslation] = useState(false);
   const [confidence, setConfidence] = useState<number | undefined>();
   const [recognized, setRecognized] = useState(false);
+  const [inspectId, setInspectId] = useState<string | null>(null);
 
   const example = examples?.[index];
 
@@ -80,6 +82,7 @@ export function QuranApplyScreen() {
           example={example}
           highlight={highlight}
           showTranslation={showTranslation}
+          onInspect={setInspectId}
         />
       )}
 
@@ -138,6 +141,8 @@ export function QuranApplyScreen() {
           <L k="apply.nextExample" /> <ChevronRight size={16} />
         </button>
       </div>
+
+      <VocabInspectModal itemId={inspectId} onClose={() => setInspectId(null)} />
     </div>
   );
 }
@@ -186,10 +191,12 @@ function ExampleView({
   example,
   highlight,
   showTranslation,
+  onInspect,
 }: {
   example: QuranExample;
   highlight: boolean;
   showTranslation: boolean;
+  onInspect: (id: string) => void;
 }) {
   const targets = useLiveQuery(async () => {
     const ids = [...new Set(example.highlightedSegments.map((s) => s.vocabularyItemId))];
@@ -242,20 +249,26 @@ function ExampleView({
             {targets.map((t) => (
               <li
                 key={t.id}
-                className="flex items-center gap-2 rounded-lg bg-parchment-100 px-3 py-1.5"
+                onClick={() => onInspect(t.id)}
+                className="group flex items-center gap-2 rounded-lg bg-parchment-100 hover:bg-parchment-200 transition-colors px-3 py-1.5 cursor-pointer text-left"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onInspect(t.id);
+                  }
+                }}
               >
-                <ArabicText size="base" className="text-forest-900">
+                <ArabicText size="base" className="text-forest-900 group-hover:text-forest-800">
                   {t.arabic}
                 </ArabicText>
                 <span className="text-xs text-forest-500">
                   {t.englishMeanings[0]}
                 </span>
-                <Link
-                  to={`/learn/${t.lessonId}`}
-                  className="text-xs font-medium text-forest-600 hover:underline"
-                >
-                  <L k="apply.cardLink" />
-                </Link>
+                <span className="text-[10px] font-medium text-forest-500/80 group-hover:text-forest-600 select-none">
+                  🔍 <L k="apply.cardLink" />
+                </span>
               </li>
             ))}
           </ul>
