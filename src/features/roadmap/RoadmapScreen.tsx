@@ -188,7 +188,7 @@ function LessonPreview({
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3 text-center text-sm">
+        <div className="grid grid-cols-2 gap-3 text-center text-sm sm:grid-cols-4">
           <div className="rounded-xl bg-parchment-100 p-3">
             <div className="text-xl font-semibold text-forest-800">
               {lesson.itemCount}
@@ -206,6 +206,12 @@ function LessonPreview({
               {lesson.dueCount}
             </div>
             <div className="text-xs text-forest-500">due</div>
+          </div>
+          <div className="rounded-xl bg-parchment-100 p-3">
+            <div className="text-xl font-semibold text-forest-800">
+              {lesson.estimatedSessions ? `~${lesson.estimatedSessions}` : '—'}
+            </div>
+            <div className="text-xs text-forest-500">est. sessions</div>
           </div>
         </div>
 

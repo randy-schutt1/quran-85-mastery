@@ -35,3 +35,6 @@ test-results/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# TS incremental build info (build artifact)
+*.tsbuildinfo

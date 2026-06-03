@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRight, CalendarDays, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, Sparkles, TriangleAlert } from 'lucide-react';
 import { L } from '@/i18n/L';
 import { useT } from '@/i18n/labels';
+import { db } from '@/db/database';
 import { useStudyData } from '@/state/useStudyData';
 import { useSettingsStore } from '@/state/settings-store';
 import { Card, SectionTitle, Stat, Badge, EmptyState } from '@/components/ui/primitives';
@@ -13,6 +14,7 @@ import { buildDailyPlan } from '@/services/recommendations';
 import { vocabularyMastery, toPercent } from '@/services/mastery';
 import { getActivePackMeta } from '@/db/repositories/content-repo';
 import { getAllSessions } from '@/db/repositories/progress-repo';
+import { VocabInspectModal } from '@/components/learning/VocabInspectModal';
 
 const STAGE_LABELS: Record<string, string> = {
   'part-1': 'Approx. 0–50% vocabulary stage',
@@ -25,6 +27,7 @@ export function TodayScreen() {
   const settings = useSettingsStore((s) => s.settings);
   const activePack = useLiveQuery(() => getActivePackMeta(), []);
   const t = useT();
+  const [inspectId, setInspectId] = useState<string | null>(null);
 
   const activeLesson = data.activeLessonId
     ? lessonById(data.activeLessonId)
@@ -92,9 +95,9 @@ export function TodayScreen() {
         <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <TriangleAlert size={16} />
           <span>
-            It’s been a while since your last backup.{' '}
+            <L k="today.backup.stale" />{' '}
             <Link to="/settings" className="font-medium underline">
-              Export now
+              <L k="today.backup.action" />
             </Link>
             .
           </span>
@@ -137,13 +140,13 @@ export function TodayScreen() {
         {activeLesson ? (
           <ul className="space-y-2 text-sm text-forest-700">
             <PlanRow>
-              Review <strong>{plan?.dueCount ?? 0}</strong> due words
+              <L k="today.plan.review" />: <strong>{plan?.dueCount ?? 0}</strong>
               {(plan?.overdueCount ?? 0) > 0 && (
-                <span className="text-rose-600"> ({plan?.overdueCount} overdue)</span>
+                <span className="text-rose-600"> ({plan?.overdueCount} <L k="today.plan.overdue" />)</span>
               )}
             </PlanRow>
             <PlanRow>
-              Learn <strong>{plan?.newWordIds.length ?? 0}</strong> new words from{' '}
+              <L k="today.plan.learn" /> <strong>{plan?.newWordIds.length ?? 0}</strong>{' '}
               <span className="inline-flex items-center gap-1">
                 {activeLesson.title}
                 {activeLesson.titleAr && (
@@ -153,17 +156,16 @@ export function TodayScreen() {
                 )}
               </span>
             </PlanRow>
-            <PlanRow>Practise Arabic → English and English → Arabic</PlanRow>
+            <PlanRow><L k="today.plan.practice" /></PlanRow>
             {(plan?.suggestedAyahIds.length ?? 0) > 0 && (
               <PlanRow>
-                Read <strong>{plan?.suggestedAyahIds.length}</strong> verified
-                examples in Quran Apply
+                <L k="today.plan.read" />: <strong>{plan?.suggestedAyahIds.length}</strong>
               </PlanRow>
             )}
           </ul>
         ) : (
           <p className="text-sm text-forest-500">
-            Choose a lesson on the roadmap to begin.
+            <L k="today.plan.chooseLesson" />
           </p>
         )}
 
@@ -179,7 +181,7 @@ export function TodayScreen() {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5">
           <SectionTitle className="mb-3">
             <L k="today.weakWords" />
@@ -189,9 +191,18 @@ export function TodayScreen() {
               {weakPreview.map((w) => (
                 <li
                   key={w.id}
-                  className="flex items-center justify-between py-2"
+                  onClick={() => setInspectId(w.id)}
+                  className="group flex items-center justify-between py-2 px-2 -mx-2 rounded-lg hover:bg-parchment-100/80 transition-colors cursor-pointer text-left"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setInspectId(w.id);
+                    }
+                  }}
                 >
-                  <ArabicText size="base" className="text-forest-900">
+                  <ArabicText size="base" className="text-forest-900 group-hover:text-forest-800">
                     {w.arabic}
                   </ArabicText>
                   <span className="flex items-center gap-2 text-xs text-forest-500">
@@ -205,7 +216,7 @@ export function TodayScreen() {
             </ul>
           ) : (
             <p className="text-sm text-forest-500">
-              No weak words yet — keep reviewing.
+              <L k="today.weakWords.empty" />
             </p>
           )}
           <Link
@@ -217,10 +228,17 @@ export function TodayScreen() {
         </Card>
 
         <Card className="p-5">
+          <SectionTitle className="mb-3">Quran Apply</SectionTitle>
+          <QuranApplyActivity />
+        </Card>
+
+        <Card className="p-5">
           <SectionTitle className="mb-3">Consistency</SectionTitle>
           <ConsistencySummary />
         </Card>
       </div>
+
+      <VocabInspectModal itemId={inspectId} onClose={() => setInspectId(null)} />
     </div>
   );
 }
@@ -248,6 +266,61 @@ function PlanRow({ children }: { children: React.ReactNode }) {
   );
 }
 
+function QuranApplyActivity() {
+  const attempts = useLiveQuery(
+    () =>
+      db.reviewAttempts.where('direction').equals('ayah_context').toArray(),
+    [],
+  );
+  if (!attempts) return null;
+  const since = Date.now() - 7 * 86_400_000;
+  const recent = attempts.filter((a) => new Date(a.reviewedAt).getTime() > since);
+  const lastSeen = [...attempts].sort((a, b) =>
+    b.reviewedAt.localeCompare(a.reviewedAt),
+  )[0];
+
+  if (attempts.length === 0) {
+    return (
+      <div className="flex h-full flex-col">
+        <p className="text-sm text-forest-500">
+          <L k="today.quranApply.empty" />
+        </p>
+        <Link
+          to="/quran-apply"
+          className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest-700 hover:underline"
+        >
+          <BookOpen size={14} /> <L k="nav.quranApply" presentation="en-primary" /> →
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="grid grid-cols-2 gap-3 text-center">
+        <Stat label={<L k="today.stats.recognized7d" />} value={recent.length} />
+        <Stat label={<L k="today.stats.recognizedTotal" />} value={attempts.length} />
+      </div>
+      {lastSeen && (
+        <p className="mt-3 text-xs text-forest-500">
+          <L k="today.quranApply.lastSeen" />{' '}
+          {new Date(lastSeen.reviewedAt).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+          })}
+          .
+        </p>
+      )}
+      <Link
+        to="/quran-apply"
+        className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-forest-700 hover:underline"
+      >
+        <BookOpen size={14} /> <L k="nav.quranApply" presentation="en-primary" /> →
+      </Link>
+    </div>
+  );
+}
+
 function ConsistencySummary() {
   const sessions = useLiveQuery(() => getAllSessions(), []);
   if (!sessions) return null;
@@ -259,9 +332,9 @@ function ConsistencySummary() {
   const words = last7.reduce((n, s) => n + s.newWordsIntroduced, 0);
   return (
     <div className="grid grid-cols-3 gap-3 text-center">
-      <Stat label="Sessions / 7d" value={last7.length} />
-      <Stat label="Reviews / 7d" value={reviews} />
-      <Stat label="New words / 7d" value={words} />
+      <Stat label={<L k="today.stats.sessions7d" />} value={last7.length} />
+      <Stat label={<L k="today.stats.reviews7d" />} value={reviews} />
+      <Stat label={<L k="today.stats.words7d" />} value={words} />
     </div>
   );
 }

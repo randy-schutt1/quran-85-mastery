@@ -12,27 +12,27 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { L } from '@/i18n/L';
+import type { StringKey } from '@/i18n/strings';
 import { useStudyData } from '@/state/useStudyData';
 import { Card, EmptyState } from '@/components/ui/primitives';
 import type { ReviewPreset } from '@/services/review-queue';
 
 type PresetCard = {
   preset: ReviewPreset;
-  label: string;
-  labelAr: string;
-  desc: string;
+  labelKey: StringKey;
+  descKey: StringKey;
   icon: LucideIcon;
 };
 
 const PRESETS: PresetCard[] = [
-  { preset: 'due', label: 'Due today', labelAr: 'مستحقّ اليوم', desc: 'Everything scheduled for now', icon: Clock },
-  { preset: 'overdue', label: 'Overdue', labelAr: 'متأخّر', desc: 'Cards past their due date', icon: AlarmClock },
-  { preset: 'weak', label: 'Weakest words', labelAr: 'الأضعف', desc: 'Lowest-mastery words first', icon: TrendingDown },
-  { preset: 'missed', label: 'Recently missed', labelAr: 'أخطأت مؤخّرًا', desc: 'Cards you just lapsed on', icon: RotateCcw },
-  { preset: 'arabic_to_english', label: 'Arabic → English', labelAr: 'عربي ← إنجليزي', desc: 'Recognition direction', icon: ArrowRightLeft },
-  { preset: 'english_to_arabic', label: 'English → Arabic', labelAr: 'إنجليزي ← عربي', desc: 'Production direction', icon: ArrowRightLeft },
-  { preset: 'context', label: 'Quranic context', labelAr: 'السياق', desc: 'Recognise words in verified examples', icon: BookOpenText },
-  { preset: 'mixed', label: 'Mixed review', labelAr: 'مختلط', desc: 'A balanced blend', icon: Shuffle },
+  { preset: 'due', labelKey: 'review.preset.due.label', descKey: 'review.preset.due.desc', icon: Clock },
+  { preset: 'overdue', labelKey: 'review.preset.overdue.label', descKey: 'review.preset.overdue.desc', icon: AlarmClock },
+  { preset: 'weak', labelKey: 'review.preset.weak.label', descKey: 'review.preset.weak.desc', icon: TrendingDown },
+  { preset: 'missed', labelKey: 'review.preset.missed.label', descKey: 'review.preset.missed.desc', icon: RotateCcw },
+  { preset: 'arabic_to_english', labelKey: 'review.preset.ar_to_en.label', descKey: 'review.preset.ar_to_en.desc', icon: ArrowRightLeft },
+  { preset: 'english_to_arabic', labelKey: 'review.preset.en_to_ar.label', descKey: 'review.preset.en_to_ar.desc', icon: ArrowRightLeft },
+  { preset: 'context', labelKey: 'review.preset.context.label', descKey: 'review.preset.context.desc', icon: BookOpenText },
+  { preset: 'mixed', labelKey: 'review.preset.mixed.label', descKey: 'review.preset.mixed.desc', icon: Shuffle },
 ];
 
 export function ReviewScreen() {
@@ -41,9 +41,8 @@ export function ReviewScreen() {
 
   if (data.ready && data.vocab.length === 0) {
     return (
-      <EmptyState title="Nothing to review yet" icon={<Layers size={26} />}>
-        Import a content pack and study a few words first — review cards appear
-        here automatically.
+      <EmptyState title={<L k="review.emptyState.title" />} icon={<Layers size={26} />}>
+        <L k="review.emptyState.desc" />
       </EmptyState>
     );
   }
@@ -55,8 +54,7 @@ export function ReviewScreen() {
           <L k="nav.review" presentation="bilingual" />
         </h1>
         <p className="mt-1 text-sm text-forest-500">
-          One engine, several presets. {dueCount} card{dueCount === 1 ? '' : 's'}{' '}
-          due now.
+          <L k="review.desc" /> {dueCount} <L k="roadmap.dueReviews" presentation="en-primary" />.
         </p>
       </header>
 
@@ -74,12 +72,11 @@ export function ReviewScreen() {
               </span>
               <span className="min-w-0">
                 <span className="flex items-center gap-2 font-medium text-forest-800">
-                  {p.label}
-                  <span className="font-arabic text-sm text-forest-500" dir="rtl">
-                    {p.labelAr}
-                  </span>
+                  <L k={p.labelKey} />
                 </span>
-                <span className="block text-sm text-forest-500">{p.desc}</span>
+                <span className="block text-sm text-forest-500">
+                  <L k={p.descKey} />
+                </span>
               </span>
             </Link>
           );
@@ -89,8 +86,7 @@ export function ReviewScreen() {
       <Card className="flex items-center justify-between p-4">
         <div className="text-sm text-forest-600">
           <BookMarked size={16} className="mr-2 inline" />
-          Marked-for-review words from your lessons are folded into the weak and
-          mixed presets.
+          <L k="review.tip" />
         </div>
       </Card>
     </div>

@@ -4,8 +4,8 @@
     {
       "name": "quran-85-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "5190", "--strictPort"],
-      "port": 5190
+      "runtimeArgs": ["run", "dev", "--", "--port", "3022", "--strictPort"],
+      "port": 3022
     }
   ]
 }

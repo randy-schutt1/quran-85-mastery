@@ -61,6 +61,7 @@ export function ReviewSessionScreen() {
   const [revealed, setRevealed] = useState(false);
   const [confidence, setConfidence] = useState<number | undefined>();
   const [completed, setCompleted] = useState(0);
+  const [activeRatingForMistake, setActiveRatingForMistake] = useState<ReviewRating | null>(null);
   const sessionId = useRef<string | null>(null);
   const shownAt = useRef<number>(0);
 
@@ -138,26 +139,27 @@ export function ReviewSessionScreen() {
     setCompleted((c) => c + 1);
     setRevealed(false);
     setConfidence(undefined);
+    setActiveRatingForMistake(null);
     setPos((p) => p + 1);
     shownAt.current = Date.now();
   }
 
   if (!loaded) {
-    return <div className="py-20 text-center text-forest-500">Preparing…</div>;
+    return <div className="py-20 text-center text-forest-500"><L k="review.preparing" /></div>;
   }
 
   if (loaded.queue.length === 0) {
     return (
       <EmptyState
         icon={<PartyPopper size={28} />}
-        title={<L k="review.empty" presentation="bilingual" />}
+        title={<L k="review.empty" />}
         action={
           <Link to="/" className="btn-primary">
             <L k="nav.today" />
           </Link>
         }
       >
-        Nothing is due for this preset right now.
+        <L k="review.empty.desc" />
       </EmptyState>
     );
   }
@@ -167,7 +169,7 @@ export function ReviewSessionScreen() {
     return (
       <EmptyState
         icon={<CheckCircle2 size={28} className="text-forest-600" />}
-        title="Session complete"
+        title={<L k="review.complete.title" />}
         action={
           <div className="flex gap-2">
             <Link to="/" className="btn-outline">
@@ -179,7 +181,7 @@ export function ReviewSessionScreen() {
           </div>
         }
       >
-        You reviewed {completed} card{completed === 1 ? '' : 's'}. Well done.
+        <L k="review.complete.desc" /> ({completed} cards)
       </EmptyState>
     );
   }
@@ -202,7 +204,11 @@ export function ReviewSessionScreen() {
 
       <Card className="min-h-[18rem] p-6">
         <div className="mb-4 flex justify-center">
-          <Badge tone="neutral">{directionLabel(entry.direction)}</Badge>
+          <Badge tone="neutral">
+            {entry.direction === 'arabic_to_english' && <L k="review.preset.ar_to_en.label" />}
+            {entry.direction === 'english_to_arabic' && <L k="review.preset.en_to_ar.label" />}
+            {entry.direction === 'ayah_context' && <L k="review.preset.context.label" />}
+          </Badge>
         </div>
 
         {/* Prompt */}
@@ -231,20 +237,60 @@ export function ReviewSessionScreen() {
         <div className="space-y-3">
           <Confidence value={confidence} onChange={setConfidence} />
           <div>
-            <p className="mb-2 text-center text-xs font-medium text-forest-500">
-              <L k="review.howWell" />
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {RATINGS.map((r) => (
-                <RatingButton
-                  key={r.rating}
-                  rating={r.rating}
-                  tone={r.tone}
-                  labelKey={r.key}
-                  onGrade={grade}
-                />
-              ))}
-            </div>
+            {activeRatingForMistake ? (
+              <div className="rounded-xl bg-parchment-100 p-4 border border-parchment-200 animate-fade-in text-center">
+                <p className="mb-3 text-xs font-medium text-forest-500">
+                  <L k="review.mistakeType" />
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {MISTAKES.map((m) => (
+                    <button
+                      key={m.type}
+                      className="pill bg-parchment-50 border border-parchment-300 text-forest-700 hover:bg-parchment-200 px-3 py-1.5"
+                      onClick={() => grade(activeRatingForMistake, m.type)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                  <button
+                    className="pill bg-parchment-50 border border-parchment-300 text-forest-500 hover:bg-parchment-200 px-3 py-1.5"
+                    onClick={() => grade(activeRatingForMistake)}
+                  >
+                    <L k="action.skip" />
+                  </button>
+                  <button
+                    className="pill bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 px-3 py-1.5"
+                    onClick={() => setActiveRatingForMistake(null)}
+                  >
+                    <L k="action.back" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="mb-2 text-center text-xs font-medium text-forest-500">
+                  <L k="review.howWell" />
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {RATINGS.map((r) => (
+                    <button
+                      key={r.rating}
+                      className={`rounded-xl py-2.5 text-sm font-medium transition-colors ${r.tone}`}
+                      onClick={() => {
+                        const needsMistake = r.rating === 'again' || r.rating === 'hard';
+                        if (needsMistake) {
+                          setActiveRatingForMistake(r.rating);
+                        } else {
+                          void grade(r.rating);
+                        }
+                      }}
+                    >
+                      <L k={r.key} presentation="en-primary" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -252,11 +298,7 @@ export function ReviewSessionScreen() {
   );
 }
 
-function directionLabel(d: ReviewDirection): string {
-  if (d === 'arabic_to_english') return 'Arabic → English';
-  if (d === 'english_to_arabic') return 'English → Arabic';
-  return 'Quranic context';
-}
+
 
 function Prompt({
   item,
@@ -282,11 +324,11 @@ function Prompt({
           segments={example.highlightedSegments.filter(
             (s) => s.vocabularyItemId === item.id,
           )}
-          highlight={false}
+          highlight={true}
           size="2xl"
         />
         <p className="mt-3 text-xs text-forest-400">
-          Recall the meaning of the studied word in this verified example.
+          <L k="review.ayahContext.prompt" />
         </p>
       </div>
     );
@@ -348,7 +390,7 @@ function Answer({
       </div>
       {item.root && (
         <div className="mt-2 text-sm text-forest-500">
-          root{' '}
+          <L k="learn.root" presentation="en-primary" />:{' '}
           <ArabicText size="base" className="text-forest-600">
             {item.root}
           </ArabicText>
@@ -387,53 +429,3 @@ function Confidence({
   );
 }
 
-function RatingButton({
-  rating,
-  tone,
-  labelKey,
-  onGrade,
-}: {
-  rating: ReviewRating;
-  tone: string;
-  labelKey: 'rate.again' | 'rate.hard' | 'rate.good' | 'rate.easy';
-  onGrade: (r: ReviewRating, m?: MistakeType) => void;
-}) {
-  const [askMistake, setAskMistake] = useState(false);
-  const needsMistake = rating === 'again' || rating === 'hard';
-
-  if (askMistake) {
-    return (
-      <div className="col-span-4 rounded-xl bg-parchment-100 p-3">
-        <p className="mb-2 text-center text-xs font-medium text-forest-500">
-          <L k="review.mistakeType" />
-        </p>
-        <div className="flex flex-wrap justify-center gap-1.5">
-          {MISTAKES.map((m) => (
-            <button
-              key={m.type}
-              className="pill bg-parchment-50 text-forest-700 hover:bg-parchment-200"
-              onClick={() => onGrade(rating, m.type)}
-            >
-              {m.label}
-            </button>
-          ))}
-          <button
-            className="pill bg-parchment-50 text-forest-400"
-            onClick={() => onGrade(rating)}
-          >
-            Skip
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <button
-      className={`rounded-xl py-2.5 text-sm font-medium transition-colors ${tone}`}
-      onClick={() => (needsMistake ? setAskMistake(true) : onGrade(rating))}
-    >
-      <L k={labelKey} presentation="en-primary" />
-    </button>
-  );
-}

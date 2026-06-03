@@ -5,6 +5,7 @@ import {
   Upload,
   PlayCircle,
   FileText,
+  Library,
   Download,
   Loader2,
 } from 'lucide-react';
@@ -34,6 +35,11 @@ export function OnboardingScreen() {
   async function skipToShell() {
     await updateSettings({ onboardingComplete: true });
     navigate('/', { replace: true });
+  }
+
+  async function goToLibrary() {
+    await updateSettings({ onboardingComplete: true });
+    navigate('/library', { replace: true });
   }
 
   return (
@@ -81,6 +87,13 @@ export function OnboardingScreen() {
             title="Explore the synthetic demo"
             desc="A safe, clearly-labelled interface demo. Not Quranic content."
             onClick={enterDemo}
+            disabled={busy}
+          />
+          <ActionRow
+            icon={<Library size={18} />}
+            title="Import local PDF references"
+            desc="Keep the workbook and mushaf on this device — stored privately, never uploaded."
+            onClick={goToLibrary}
             disabled={busy}
           />
           <ActionRow

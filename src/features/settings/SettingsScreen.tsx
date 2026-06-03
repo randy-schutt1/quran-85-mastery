@@ -9,6 +9,7 @@ import {
   Languages,
 } from 'lucide-react';
 import { L } from '@/i18n/L';
+import { useT } from '@/i18n/labels';
 import { useSettingsStore } from '@/state/settings-store';
 import { Card, SectionTitle, Badge } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
@@ -33,6 +34,7 @@ import { ensureActiveLesson } from '@/services/session-helpers';
 import type { ImmersionLevel } from '@/domain/types';
 
 export function SettingsScreen() {
+  const t = useT();
   const { settings, update } = useSettingsStore();
   const activePack = useLiveQuery(() => getActivePackMeta(), []);
   const storage = useLiveQuery(() => estimateStorage(), []);
@@ -69,24 +71,24 @@ export function SettingsScreen() {
 
       {/* Study */}
       <Card className="p-5">
-        <SectionTitle className="mb-4">Study</SectionTitle>
+        <SectionTitle className="mb-4"><L k="settings.section.study" /></SectionTitle>
         <NumberRow
-          label="Daily new-word target"
-          desc="How many new words to introduce per day."
+          label={t('settings.study.target')}
+          desc={t('settings.study.target.desc')}
           value={settings.dailyNewWordTarget}
           min={1}
           max={50}
           onChange={(v) => update({ dailyNewWordTarget: v })}
         />
         <ToggleRow
-          label="Allow manual lesson override"
-          desc="Study any lesson regardless of unlock state."
+          label={t('settings.study.override')}
+          desc={t('settings.study.override.desc')}
           checked={settings.allowManualLessonOverride}
           onChange={(v) => update({ allowManualLessonOverride: v })}
         />
         <ToggleRow
-          label="Reduced motion"
-          desc="Minimise animations and transitions."
+          label={t('settings.study.reducedMotion')}
+          desc={t('settings.study.reducedMotion.desc')}
           checked={settings.reducedMotion}
           onChange={(v) => update({ reducedMotion: v })}
         />
@@ -95,11 +97,10 @@ export function SettingsScreen() {
       {/* Immersion */}
       <Card className="p-5">
         <SectionTitle className="mb-1 flex items-center gap-2">
-          <Languages size={18} /> Arabic immersion
+          <Languages size={18} /> <L k="settings.section.immersion" />
         </SectionTitle>
         <p className="mb-4 text-sm text-forest-500">
-          As you advance, the interface shifts from English toward Arabic. Keep
-          it automatic, or pin a level.
+          <L k="settings.immersion.desc" />
         </p>
         <div className="mb-4 flex gap-2">
           <button
@@ -110,7 +111,7 @@ export function SettingsScreen() {
             }`}
             onClick={() => update({ immersionMode: 'auto' })}
           >
-            Automatic
+            <L k="settings.immersion.auto" />
           </button>
           <button
             className={`pill border px-3 py-1.5 ${
@@ -120,7 +121,7 @@ export function SettingsScreen() {
             }`}
             onClick={() => update({ immersionMode: 'manual' })}
           >
-            Manual
+            <L k="settings.immersion.manual" />
           </button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -158,69 +159,69 @@ export function SettingsScreen() {
       {/* Content */}
       <Card className="p-5">
         <SectionTitle className="mb-1 flex items-center gap-2">
-          <Package size={18} /> Content pack
+          <Package size={18} /> <L k="settings.section.pack" />
         </SectionTitle>
         <p className="mb-4 text-sm text-forest-500">
           {activePack ? (
             <>
-              Active: <strong>{activePack.title}</strong>{' '}
+              <L k="settings.pack.active" />: <strong>{activePack.title}</strong>{' '}
               {activePack.isDemo && <Badge tone="amber">demo</Badge>}
             </>
           ) : (
-            'No content pack installed.'
+            <L k="settings.pack.none" />
           )}
         </p>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" onClick={() => setShowContentImport(true)}>
-            <Upload size={16} /> Import pack
+            <Upload size={16} /> <L k="settings.pack.import" />
           </button>
           <button
             className="btn-outline"
             onClick={exportContentPack}
             disabled={!activePack}
           >
-            <Download size={16} /> Export pack
+            <Download size={16} /> <L k="settings.pack.export" />
           </button>
           <button className="btn-ghost" onClick={resetDemo}>
-            <RefreshCw size={16} /> Load demo
+            <RefreshCw size={16} /> <L k="settings.pack.loadDemo" />
           </button>
           <button
             className="btn-ghost text-rose-600"
             onClick={() => clearAllContent()}
             disabled={!activePack}
           >
-            <Trash2 size={16} /> Remove pack
+            <Trash2 size={16} /> <L k="settings.pack.remove" />
           </button>
         </div>
       </Card>
 
       {/* Data */}
       <Card className="p-5">
-        <SectionTitle className="mb-1">Data &amp; backups</SectionTitle>
+        <SectionTitle className="mb-1"><L k="settings.section.data" /></SectionTitle>
         <p className="mb-4 text-sm text-forest-500">
-          Last backup:{' '}
+          <L k="progress.backup.last" />:{' '}
           {settings.lastBackupAt
             ? new Date(settings.lastBackupAt).toLocaleString()
-            : 'never'}
+            : <L k="progress.backup.never" />}
           .
         </p>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" onClick={exportProgress}>
-            <Download size={16} /> Export progress
+            <Download size={16} /> <L k="settings.data.export" />
           </button>
           <button className="btn-outline" onClick={() => setShowProgressImport(true)}>
-            <Upload size={16} /> Import progress
+            <Upload size={16} /> <L k="settings.data.import" />
           </button>
           <button
             className="btn-ghost text-rose-600"
             onClick={() => setConfirmClear(true)}
           >
-            <Trash2 size={16} /> Clear all progress
+            <Trash2 size={16} /> <L k="settings.data.clear" />
           </button>
         </div>
         {storage && storage.quota > 0 && (
           <p className="mt-4 text-xs text-forest-500">
-            Local storage: {(storage.usage / 1_048_576).toFixed(1)} MB used of{' '}
+            <L k="settings.data.storage" />: {(storage.usage / 1_048_576).toFixed(1)} MB <L k="library.storage" />{' '}
             {(storage.quota / 1_048_576).toFixed(0)} MB.
           </p>
         )}
@@ -228,16 +229,16 @@ export function SettingsScreen() {
 
       {/* Developer */}
       <Card className="p-5">
-        <SectionTitle className="mb-4">Developer</SectionTitle>
+        <SectionTitle className="mb-4"><L k="settings.section.dev" /></SectionTitle>
         <ToggleRow
-          label="Unlock all lessons for testing"
-          desc="Bypass mastery-based unlocking."
+          label={t('settings.dev.unlockAll')}
+          desc={t('settings.dev.unlockAll.desc')}
           checked={settings.unlockAllLessons}
           onChange={(v) => update({ unlockAllLessons: v })}
         />
         <ToggleRow
-          label="Allow draft (unverified) content review"
-          desc="Show unverified records in the learner view. Sacred-text safeguard — keep off unless authoring."
+          label={t('settings.dev.allowDraft')}
+          desc={t('settings.dev.allowDraft.desc')}
           checked={settings.allowDraftContentReview}
           onChange={(v) => update({ allowDraftContentReview: v })}
         />
@@ -258,16 +259,14 @@ export function SettingsScreen() {
       <Modal
         open={confirmClear}
         onClose={() => setConfirmClear(false)}
-        title="Clear all progress?"
+        title={t('settings.clearModal.title')}
       >
         <p className="text-sm text-forest-600">
-          This permanently deletes your review history, notes, sessions, and
-          lesson progress on this device. Your installed content pack stays. This
-          cannot be undone.
+          <L k="settings.clearModal.desc" />
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button className="btn-ghost" onClick={() => setConfirmClear(false)}>
-            Cancel
+            <L k="action.cancel" />
           </button>
           <button
             className="btn bg-rose-600 text-white hover:bg-rose-700"
@@ -276,7 +275,7 @@ export function SettingsScreen() {
               setConfirmClear(false);
             }}
           >
-            Delete everything
+            <L k="settings.clearModal.action" />
           </button>
         </div>
       </Modal>
