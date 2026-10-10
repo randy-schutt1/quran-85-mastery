@@ -1,0 +1,16 @@
+{
+  "name": "Quran 85 Mastery",
+  "short_name": "Quran 85",
+  "description": "A private, local-first Quranic Arabic study companion. Your progress stays on this device.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f3e9",
+  "theme_color": "#0f3d3e",
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

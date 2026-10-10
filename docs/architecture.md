@@ -2,7 +2,9 @@
 
 ## Principles
 
-1. **Local-first from the foundation.** No backend, no network dependency.
+1. **Local-first data from the foundation.** No backend. All content and
+   progress stay in the browser. The app itself is loaded from its server on
+   every opening and keeps no copy in the browser (see `deployment-notes.md`).
 2. **Content vs progress are separate.** Curriculum/vocab/examples live in
    imported content packs; review state/attempts/notes/sessions are the user's
    progress.
@@ -80,7 +82,7 @@ content-pack export. Progress import previews a summary, supports **merge** or
   tables. Multi-pack merging is a future extension.
 - **Self-graded review** — typed Arabic matching is intentionally optional;
   Arabic keyboards vary, so self-grading is the default.
-- PWA manifest currently uses a single scalable SVG icon; rasterised PNG icons
+- The web manifest currently uses a single scalable SVG icon; rasterised PNG icons
   are a polish follow-up.
 
 ## Future migration path (optional multi-device sync)
