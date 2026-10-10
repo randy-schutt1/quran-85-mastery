@@ -1,15 +1,33 @@
 # Quran 85 Mastery — project guide
 
-Private, local-first Quranic-Arabic study PWA. Single learner. Built from
+Private, local-first Quranic-Arabic study app. Single learner. Built from
 `quran-85-Codex-master-prompt.md`.
 
 ## Stack deviation (documented per apps/ convention)
 
 This project **does not** use the `apps/` Next.js default. It is a **Vite +
-React + TypeScript + Tailwind + Dexie** static PWA with **no backend, no auth,
-no cloud DB, and no required network**. Reason: it handles personal-use-only
-source material and sacred text, and must run fully offline with all data on the
-device. A server stack would be wrong here. Do not "upgrade" it to Next.js.
+React + TypeScript + Tailwind + Dexie** static app with **no backend, no auth,
+and no cloud DB**. Reason: it handles personal-use-only source material and
+sacred text, and all data must stay on the device. A server stack would be
+wrong here. Do not "upgrade" it to Next.js.
+
+## No offline copy of the app (owner's decision, 2026-10-10)
+
+After an audit of the apps kept on the phone, the owner said: "make them 'Every
+load from the server'. Also ensure that they are always fresh." So:
+
+- **There is no service worker and nothing of the app is kept in the browser.**
+  `vite-plugin-pwa` is gone. Every opening loads the app from its server; a
+  built copy does not open without it. Do not add offline caching back unless
+  the owner asks.
+- Each build has a name (`vite.config.ts` → `dist/version.json`). A copy that
+  stays open asks which build is published when it comes to the front and loads
+  itself again, once, if it is not the one running — never during a review
+  session (`src/app/keep-current.ts`).
+- `public/sw.js` only retires the worker that earlier production builds
+  installed. Keep it.
+- `node e2e/update.mjs [old-dist] [webkit|chromium]` checks all of this in a
+  real browser. Run it after changing how the app updates.
 
 ## Hard rules
 

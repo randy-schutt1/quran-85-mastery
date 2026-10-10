@@ -42,10 +42,14 @@ immersion**.
 
 ## Local-first architecture
 
-- No backend, no accounts, no cloud database, **no internet required** after the
-  first load.
+- No backend, no accounts, no cloud database.
 - All progress lives in this browser's **IndexedDB** (via Dexie).
-- Installable **PWA** with an offline app shell.
+- **Nothing of the app itself is kept in the browser.** Every opening loads it
+  from wherever it is served, so it is always the published build; a copy left
+  open moves to a newer build by itself when it comes to the front, never
+  during a review session. A built copy therefore needs its server to open
+  (owner's decision, 2026-10-10 — see [`CLAUDE.md`](./CLAUDE.md)).
+- Installable to a Home Screen (web manifest), with no offline copy.
 - Learning *content* (word lists, verified examples) is separated from your
   *progress* and is loaded through privately-imported **content packs** — never
   bundled into the app.
@@ -53,11 +57,11 @@ immersion**.
 ## Tech stack
 
 Vite · React · TypeScript · Tailwind CSS · React Router · Dexie (IndexedDB) ·
-Zod · `vite-plugin-pwa` · Lucide icons · Vitest · Playwright.
+Zod · Lucide icons · Vitest · Playwright.
 
 > **Stack note:** this app intentionally deviates from the `apps/` Next.js
-> default. A private, offline, sacred-text study tool must run with no backend
-> and no required network — a static Vite PWA is the right fit. See
+> default. A private, sacred-text study tool must run with no backend and keep
+> all data on the device — a static Vite app is the right fit. See
 > [`CLAUDE.md`](./CLAUDE.md).
 
 ## Getting started

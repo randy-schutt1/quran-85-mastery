@@ -1,44 +1,33 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
-// Quran 85 Mastery — local-first PWA. No backend, no external CDN/font dependency.
+// Quran 85 Mastery — local-first. No backend, no external CDN/font dependency.
+//
+// Every build has a name of its own. The app carries it, and the server says
+// which build is published (version.json). A copy of the app that stays open
+// compares the two when it comes to the front, and loads itself again when
+// they differ: see src/app/keep-current.ts. Nothing of the app is kept in the
+// browser; there is no service worker except public/sw.js, which retires the
+// one earlier builds installed.
+const build = Date.now().toString(36);
+
 export default defineConfig({
   plugins: [
     react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icons/favicon.svg'],
-      manifest: {
-        name: 'Quran 85 Mastery',
-        short_name: 'Quran 85',
-        description:
-          'A private, local-first Quranic Arabic study companion. Your progress stays on this device.',
-        theme_color: '#0f3d3e',
-        background_color: '#f7f3e9',
-        display: 'standalone',
-        orientation: 'portrait',
-        lang: 'en',
-        dir: 'ltr',
-        icons: [
-          {
-            src: 'icons/favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
-        ],
+    {
+      name: 'build-name',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: `${JSON.stringify({ build })}\n`,
+        });
       },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Offline-first shell. Never cache private PDFs (they live only in IndexedDB).
-        navigateFallback: 'index.html',
-        cleanupOutdatedCaches: true,
-      },
-    }),
+    },
   ],
+  define: { __BUILD__: JSON.stringify(build) },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
